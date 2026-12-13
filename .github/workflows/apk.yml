@@ -4,12 +4,14 @@ on:
   push:
     branches: [main]
     paths: ['android/**', '.github/workflows/apk.yml']
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -24,3 +26,9 @@ jobs:
           name: apk-unsigned
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+      - name: Put unsigned APK on branch apk-unsigned
+        run: |
+          mkdir out && cp android/app/build/outputs/apk/release/app-release-unsigned.apk out/
+          cd out && git init -q && git checkout -q -b apk-unsigned && git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "unsigned apk ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk-unsigned
