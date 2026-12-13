@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>محوّل PDF</title>
+<meta name="description" content="تحويل الصور إلى PDF، ترتيبها، دمج ملفات PDF، واستخراج صفحات منها">
+<meta name="theme-color" content="#c1121f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<style>
+@font-face{font-family:Plex;font-weight:400;font-display:swap;src:url(fonts/ar-400.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(fonts/ar-600.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Plex;font-weight:700;font-display:swap;src:url(fonts/ar-700.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Plex;font-weight:400;font-display:swap;src:url(fonts/la-400.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(fonts/la-600.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Plex;font-weight:700;font-display:swap;src:url(fonts/la-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+:root{color-scheme:light dark;--red:#c1121f;--red2:#9d0e19;--blue:#0b4f8a;--bg:light-dark(#f3f4f6,#0f1217);--card:light-dark(#fff,#181c23);--ink:light-dark(#10131a,#eef0f4);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e1e4e9,#2a303a);--soft:light-dark(#eef2f7,#222833);--sel:light-dark(#0b4f8a,#5aa2e6)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Plex,"Noto Sans Arabic",Tahoma,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.big{min-height:56px;font-size:18px;width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.chip:focus-visible,.tbtn:focus-visible,.pg:focus-visible,.tab:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;position:sticky;top:0;z-index:5}
+.hrow{display:flex;align-items:center;gap:10px;max-width:900px;margin:auto}
+.logo{width:34px;height:34px;border-radius:9px;background:#fff;display:grid;place-items:center;color:var(--red);font:700 11px/1 Plex,sans-serif}
+h1{font-size:21px;margin:0;flex:1;font-weight:700}
+#inst{min-height:38px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:var(--red);font-weight:700}
+.tabs{display:flex;max-width:900px;margin:8px auto 0}
+.tab{flex:1;border:0;background:none;color:#ffffffc0;font-weight:600;font-size:16px;padding:12px 4px 13px;border-bottom:3px solid transparent}
+.tab[aria-selected=true]{color:#fff;border-color:#fff}
+main{max-width:900px;margin:auto;padding:16px 16px 210px}
+</style>
+<header>
+  <div class="hrow">
+    <span class="logo" aria-hidden="true">PDF</span>
+    <h1>محوّل PDF</h1>
+    <button id="inst" hidden>تثبيت التطبيق</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-mk" aria-selected="true">صور ودمج إلى PDF</button>
+    <button class="tab" role="tab" id="t-ex" aria-selected="false">استخراج صفحات</button>
+  </div>
+</header>
+
+<main>
+<style>
+.empty{background:var(--card);border:2px dashed var(--line);border-radius:18px;padding:34px 20px;text-align:center}
+.empty .big-ic{width:64px;height:64px;color:var(--red);stroke-width:1.6}
+.empty h2{margin:10px 0 4px;font-size:22px}
+.empty p{margin:0 auto 20px;color:var(--mute);max-width:34ch}
+.empty .row{display:grid;gap:10px;max-width:360px;margin:auto}
+.tip{margin-top:16px;background:var(--soft);border-radius:14px;padding:14px 16px;font-size:15px;color:var(--mute);display:flex;gap:10px;align-items:flex-start}
+.tip .ic{color:var(--blue);margin-top:2px}
+.tip b{color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar .cnt{font-weight:700;font-size:17px;margin-inline-end:auto}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
+.chip .ic{width:18px;height:18px}
+.chip.warn{border-color:var(--red);color:var(--red)}
+.hint{font-size:14px;color:var(--mute);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.tile,.pg{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.ph{display:grid;place-items:center;aspect-ratio:3/4;border-radius:9px;background:var(--soft);overflow:hidden}
+.ph img,.ph canvas{max-width:100%;max-height:100%;display:block;box-shadow:0 1px 3px #0003}
+.num{position:absolute;top:2px;inset-inline-start:2px;min-width:28px;height:28px;padding:0 6px;border-radius:999px;background:var(--ink);color:var(--card);font:700 14px/28px Plex,sans-serif;text-align:center}
+.tag{position:absolute;top:8px;inset-inline-end:8px;background:var(--red);color:#fff;font:700 11px/1 Plex,sans-serif;padding:4px 6px;border-radius:6px}
+.tacts{display:flex;gap:6px;margin-top:6px}
+.tbtn{flex:1;height:38px;border-radius:9px;border:0;background:var(--soft);display:grid;place-items:center}
+.tbtn .ic{width:19px;height:19px}
+.tbtn[data-a=del]{color:var(--red)}
+.tile.err .ph::after{content:"تعذر فتحها";font-size:13px;color:var(--red);padding:6px;text-align:center}
+.ghost{opacity:.35}
+.chosen{border-color:var(--blue);box-shadow:0 8px 24px #0004;transform:scale(1.04)}
+.spin{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--red);animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.set{margin-top:18px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px}
+.set label.l{display:block;font-weight:600;margin-bottom:6px}
+.set input[type=text]{width:100%;height:48px;border-radius:11px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.set input[type=text]:focus{outline:3px solid var(--sel);outline-offset:1px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:12px}
+.seg button{min-height:42px;border:0;border-radius:9px;background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--blue);box-shadow:0 1px 3px #0002}
+.sw{display:flex;align-items:center;gap:12px;font-weight:600}
+.sw input{width:24px;height:24px;accent-color:var(--blue);flex:none}
+.sw small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.dock{position:fixed;inset-inline:0;bottom:0;z-index:4;background:linear-gradient(transparent,var(--bg) 30%);padding:22px 16px calc(14px + env(safe-area-inset-bottom))}
+.dock>div{max-width:900px;margin:auto;display:grid;gap:8px}
+.dock .sub{min-height:44px;font-size:15px}
+</style>
+
+<!-- ===== تبويب: صور ودمج ===== -->
+<section id="p-mk">
+  <div id="mkEmpty" class="empty">
+    <svg class="ic big-ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+    <h2>حوّل صورك إلى PDF</h2>
+    <p>اختر الصور بالترتيب الذي تريده، أو أضف ملفات PDF لدمجها في ملف واحد.</p>
+    <div class="row">
+      <button class="btn red big" data-pick="img"><svg class="ic"><use href="#i-plus"/></svg>اختيار صور</button>
+      <button class="btn big" data-pick="pdf"><svg class="ic"><use href="#i-file"/></svg>اختيار ملفات PDF لدمجها</button>
+    </div>
+  </div>
+  <div id="tipShare" class="tip">
+    <svg class="ic" viewBox="0 0 24 24"><use href="#i-share"/></svg>
+    <div>من الاستوديو: حدّد الصور ← <b>مشاركة</b> ← <b>محوّل PDF</b>. تظهر هنا مباشرةً بنفس ترتيبها.<span id="tipInst"> يجب تثبيت التطبيق أولاً ليظهر في قائمة المشاركة.</span></div>
+  </div>
+
+  <div id="mkWork" hidden>
+    <div class="bar">
+      <span class="cnt" id="count"></span>
+      <button class="chip" data-pick="img"><svg class="ic"><use href="#i-plus"/></svg>صور</button>
+      <button class="chip" data-pick="pdf"><svg class="ic"><use href="#i-plus"/></svg>PDF</button>
+    </div>
+    <div class="bar">
+      <button class="chip" id="rev"><svg class="ic"><use href="#i-sort"/></svg>عكس الترتيب</button>
+      <button class="chip" id="byName"><svg class="ic"><use href="#i-az"/></svg>حسب الاسم</button>
+      <button class="chip" id="clr"><svg class="ic"><use href="#i-trash"/></svg>مسح الكل</button>
+    </div>
+    <p class="hint">لتغيير الترتيب: اضغط مطولاً على أي صورة ثم اسحبها إلى مكانها.</p>
+    <div class="grid" id="grid"></div>
+
+    <div class="set">
+      <div>
+        <label class="l" for="mkName">اسم الملف</label>
+        <input type="text" id="mkName" autocomplete="off" enterkeyhint="done">
+      </div>
+      <div>
+        <span class="l" style="display:block;font-weight:600;margin-bottom:6px">حجم الصفحة للصور</span>
+        <div class="seg" id="size">
+          <button data-v="a4" aria-pressed="true">A4</button>
+          <button data-v="fit" aria-pressed="false">بحجم الصورة</button>
+        </div>
+      </div>
+      <label class="sw"><input type="checkbox" id="small" checked><span>تصغير حجم الملف<small>مناسب للواتساب والإيميل، والجودة تبقى واضحة</small></span></label>
+    </div>
+  </div>
+</section>
+
+<!-- ===== تبويب: استخراج ===== -->
+<section id="p-ex" hidden>
+  <div id="exEmpty" class="empty">
+    <svg class="ic big-ic" viewBox="0 0 24 24"><use href="#i-cut"/></svg>
+    <h2>استخرج صفحات من ملف PDF</h2>
+    <p>افتح الملف، حدّد الصفحات التي تريدها، وتخرج لك في ملف جديد لوحدها.</p>
+    <div class="row"><button class="btn red big" id="exPick"><svg class="ic"><use href="#i-file"/></svg>اختيار ملف PDF</button></div>
+  </div>
+  <div id="exWork" hidden>
+    <div class="bar">
+      <span class="cnt"><bdi id="exFile"></bdi> <small id="exInfo" style="font-weight:400;color:var(--mute)"></small></span>
+      <button class="chip" id="exChange"><svg class="ic"><use href="#i-file"/></svg>ملف آخر</button>
+    </div>
+    <div class="bar">
+      <button class="chip" id="selAll"><svg class="ic"><use href="#i-check"/></svg>تحديد الكل</button>
+      <button class="chip" id="selNone"><svg class="ic"><use href="#i-x"/></svg>إلغاء التحديد</button>
+    </div>
+    <div class="set" style="margin:0 0 12px">
+      <div>
+        <label class="l" for="range">أو اكتب أرقام الصفحات</label>
+        <div style="display:flex;gap:8px"><input type="text" id="range" placeholder="مثال: 1-3، 5" inputmode="text" autocomplete="off" enterkeyhint="done"><button class="btn blue" id="rangeGo">تحديد</button></div>
+      </div>
+    </div>
+    <p class="hint">اضغط على الصفحة لتحديدها.</p>
+    <div class="grid" id="pages"></div>
+    <div class="set">
+      <div><label class="l" for="exName">اسم الملف الجديد</label><input type="text" id="exName" autocomplete="off" enterkeyhint="done"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.pg{text-align:start;font:inherit}
+.pg .chk{position:absolute;top:2px;inset-inline-end:2px;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;color:transparent}
+.pg .chk .ic{width:18px;height:18px;stroke-width:3}
+.pg[aria-pressed=true]{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 12%,var(--card))}
+.pg[aria-pressed=true] .chk{background:var(--sel);border-color:var(--sel);color:#fff}
+.pg .ph{margin-top:0}
+.busy,.sheet{position:fixed;inset:0;z-index:20;background:#0009;display:grid;place-items:center;padding:20px}
+.bcard{background:var(--card);border-radius:18px;padding:24px;width:min(340px,100%);text-align:center}
+.bcard .spin{margin:0 auto 12px;width:40px;height:40px;border-width:4px}
+.prog{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.sheet{align-items:end;padding:0}
+.scard{background:var(--card);width:100%;max-width:520px;margin:0 auto;border-radius:22px 22px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));text-align:center;display:grid;gap:10px}
+.okc{width:60px;height:60px;border-radius:50%;background:#1a7f37;color:#fff;display:grid;place-items:center;margin:0 auto}
+.okc .ic{width:32px;height:32px;stroke-width:3}
+.scard h2{margin:4px 0 0;font-size:22px}
+.scard p{margin:0;color:var(--mute);overflow-wrap:anywhere}
+.scard .note{color:var(--red);font-size:14px}
+.lnk{background:none;border:0;color:var(--mute);min-height:44px;font-weight:600}
+#toast{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--card);padding:12px 16px;border-radius:12px;text-align:center;z-index:30;font-weight:600;box-shadow:0 6px 20px #0004}
+.drop{outline:4px dashed var(--red);outline-offset:-10px}
+</style>
+
+<div class="dock" id="mkBar" hidden><div>
+  <button class="btn red big" id="make"><svg class="ic"><use href="#i-pdf"/></svg>إنشاء ملف PDF</button>
+</div></div>
+<div class="dock" id="exBar" hidden><div>
+  <button class="btn red big" id="exGo" disabled><svg class="ic"><use href="#i-cut"/></svg><span id="exGoT">استخراج الصفحات المحددة</span></button>
+  <button class="btn sub" id="exDel" disabled><svg class="ic"><use href="#i-trash"/></svg>حذف المحدد والاحتفاظ بالباقي</button>
+</div></div>
+
+<div class="busy" id="busy" hidden><div class="bcard" role="status" aria-live="polite"><div class="spin"></div><div id="busyMsg">جاري العمل…</div><div class="prog"><i id="busyBar"></i></div></div></div>
+
+<div class="sheet" id="sheet" hidden><div class="scard" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="okc"><svg class="ic"><use href="#i-check"/></svg></div>
+  <h2 id="shT">الملف جاهز</h2>
+  <p id="shInfo"></p>
+  <p id="shNote" class="note" hidden></p>
+  <button class="btn red big" id="shShare"><svg class="ic"><use href="#i-share"/></svg>مشاركة (واتساب وغيره)</button>
+  <button class="btn big" id="shDl"><svg class="ic"><use href="#i-dl"/></svg>حفظ في الهاتف</button>
+  <button class="lnk" id="shNew">بدء ملف جديد</button>
+  <button class="lnk" id="shClose">رجوع للتعديل</button>
+</div></div>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<input type="file" id="inImg" accept="image/*" multiple hidden>
+<input type="file" id="inPdf" accept="application/pdf,.pdf" multiple hidden>
+<input type="file" id="inEx" accept="application/pdf,.pdf" hidden>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-rot" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></symbol>
+  <symbol id="i-az" viewBox="0 0 24 24"><path d="M4 6h10M4 12h7M4 18h4M18 5v14M15 16l3 3 3-3"/></symbol>
+</svg>
+
+<script src="lib/pdf-lib.min.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script src="lib/Sortable.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const PL = window.PDFLib;
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+
+/* ---------- أدوات صغيرة ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('pdfapp.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pdfapp.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
+const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+const isImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name || '');
+const size = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' كيلوبايت' : (n / 1048576).toFixed(1) + ' ميغابايت';
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cleanName = s => (s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim();
+const baseName = s => cleanName((s || '').replace(/\.[^.]+$/, ''));
+const tick = () => new Promise(r => setTimeout(r, 0));
+// عدّ عربي صحيح: 1 صفحة واحدة، 2 صفحتان، 3-10 صفحات، 11+ صفحة
+const cnt = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : (n % 100 >= 3 && n % 100 <= 10) ? n + ' ' + few : n + ' ' + many;
+const pagesTxt = n => cnt(n, 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة');
+let tt;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); }
+function busy(on, msg, frac) { $('#busy').hidden = !on; if (msg) $('#busyMsg').textContent = msg; $('#busyBar').style.width = Math.round((frac || 0) * 100) + '%'; }
+
+function loadImg(file) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => res({ im, u });
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); };
+    im.src = u;
+  });
+}
+// يرسم الصورة على لوحة بحجم أقصى وتدوير، بخلفية بيضاء
+function draw(src, max, rot) {
+  const w0 = src.naturalWidth || src.width, h0 = src.naturalHeight || src.height;
+  const s = Math.min(1, max / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
+  const cw = rot % 180 ? h : w, ch = rot % 180 ? w : h;
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch);
+  x.translate(cw / 2, ch / 2); x.rotate(rot * Math.PI / 180);
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(src, -w / 2, -h / 2, w, h);
+  return c;
+}
+async function pageThumb(page, width) {
+  const v1 = page.getViewport({ scale: 1 });
+  const vp = page.getViewport({ scale: width / v1.width });
+  const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: x, viewport: vp }).promise;
+  return c;
+}
+
+/* ---------- التبويبات ---------- */
+let tab = 'mk';
+function setTab(t) {
+  tab = t;
+  $('#t-mk').setAttribute('aria-selected', t === 'mk');
+  $('#t-ex').setAttribute('aria-selected', t === 'ex');
+  $('#p-mk').hidden = t !== 'mk';
+  $('#p-ex').hidden = t !== 'ex';
+  renderMk(false); renderEx(false);
+  store.set('tab', t);
+}
+$('#t-mk').onclick = () => setTab('mk');
+$('#t-ex').onclick = () => setTab('ex');
+
+/* ================= صور ودمج ================= */
+let items = [], seq = 0;
+const opts = { size: store.get('size', 'a4'), small: store.get('small', true) };
+
+function tileHTML(it, i) {
+  return `<div class="tile${it.err ? ' err' : ''}" data-id="${it.id}">
+    <div class="ph">${it.thumb ? `<img src="${it.thumb}" alt="">` : (it.err ? '' : '<i class="spin"></i>')}</div>
+    <b class="num">${i + 1}</b>
+    ${it.kind === 'pdf' ? `<span class="tag">PDF${it.pages ? ' · ' + it.pages + ' ص' : ''}</span>` : ''}
+    <div class="tacts">
+      ${it.kind === 'img'
+        ? `<button class="tbtn" data-a="rot" aria-label="تدوير">${ic('rot')}</button>`
+        : `<button class="tbtn" data-a="cut" aria-label="استخراج صفحات من هذا الملف">${ic('cut')}</button>`}
+      <button class="tbtn" data-a="del" aria-label="حذف">${ic('x')}</button>
+    </div>
+  </div>`;
+}
+function renderMk(full = true) {
+  const has = items.length > 0;
+  $('#mkEmpty').hidden = has;
+  $('#mkWork').hidden = !has;
+  $('#mkBar').hidden = !has || tab !== 'mk';
+  $('#tipShare').hidden = has;
+  if (full) $('#grid').innerHTML = items.map(tileHTML).join('');
+  const ni = items.filter(x => x.kind === 'img').length, np = items.length - ni;
+  $('#count').textContent = [ni ? cnt(ni, 'صورة واحدة', 'صورتان', 'صور', 'صورة') : '', np ? cnt(np, 'ملف PDF', 'ملفا PDF', 'ملفات PDF', 'ملف PDF') : ''].filter(Boolean).join(' + ');
+  $('#mkName').placeholder = 'ملف \u2066' + today() + '\u2069';
+}
+function renumber() {
+  [...$('#grid').children].forEach((el, i) => { const n = el.querySelector('.num'); if (n) n.textContent = i + 1; });
+}
+function updateTile(it) {
+  const el = $('#grid').querySelector(`[data-id="${it.id}"]`);
+  if (!el) return;
+  el.classList.toggle('err', !!it.err);
+  el.querySelector('.ph').innerHTML = it.thumb ? `<img src="${it.thumb}" alt="">` : (it.err ? '' : '<i class="spin"></i>');
+  const tg = el.querySelector('.tag'); if (tg) tg.textContent = 'PDF' + (it.pages ? ' · ' + it.pages + ' ص' : '');
+}
+function rotThumb(it) { return (it.rot ? draw(it.base, 420, it.rot) : it.base).toDataURL('image/jpeg', .82); }
+
+async function makeThumb(it) {
+  if (it.thumb || it.loading || it.err) return;
+  it.loading = true;
+  try {
+    if (it.kind === 'img') {
+      const { im, u } = await loadImg(it.file);
+      it.base = draw(im, 420, 0); URL.revokeObjectURL(u);
+      it.thumb = rotThumb(it);
+    } else {
+      const data = new Uint8Array(await it.file.arrayBuffer());
+      const doc = await pdfjsLib.getDocument({ data }).promise;
+      it.pages = doc.numPages;
+      it.thumb = (await pageThumb(await doc.getPage(1), 300)).toDataURL('image/jpeg', .82);
+      doc.destroy();
+    }
+  } catch (e) { it.err = true; }
+  it.loading = false;
+  updateTile(it);
+}
+let thumbing = false;
+async function thumbAll() {
+  if (thumbing) return; thumbing = true;
+  let it;
+  while ((it = items.find(x => !x.thumb && !x.err))) { await makeThumb(it); }
+  thumbing = false;
+}
+
+function addFiles(list) {
+  let bad = 0, n = 0;
+  for (const f of list) {
+    if (isPdf(f)) items.push({ id: ++seq, kind: 'pdf', file: f, name: f.name || 'file.pdf', rot: 0 });
+    else if (isImg(f)) items.push({ id: ++seq, kind: 'img', file: f, name: f.name || 'image', rot: 0 });
+    else { bad++; continue; }
+    n++;
+  }
+  renderMk();
+  if (bad) toast(`تم تجاهل ما ليس صورة ولا PDF (العدد: ${bad})`);
+  else if (n) toast('تمت إضافة ' + cnt(n, 'ملف واحد', 'ملفين', 'ملفات', 'ملفاً'));
+  thumbAll();
+}
+
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-pick]'); if (!p) return;
+  $(p.dataset.pick === 'img' ? '#inImg' : '#inPdf').click();
+});
+$('#inImg').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+$('#inPdf').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('.tbtn'); if (!b) return;
+  const el = b.closest('.tile'), id = +el.dataset.id, it = items.find(x => x.id === id);
+  if (!it) return;
+  if (b.dataset.a === 'del') {
+    items = items.filter(x => x !== it); el.remove(); renumber();
+    if (!items.length) renderMk(); else renderMk(false);
+  } else if (b.dataset.a === 'rot') {
+    if (!it.base) return;
+    it.rot = (it.rot + 90) % 360; it.thumb = rotThumb(it); updateTile(it);
+  } else if (b.dataset.a === 'cut') {
+    openEx(it.file);
+  }
+});
+
+new Sortable($('#grid'), {
+  animation: 160, delay: 220, delayOnTouchOnly: true, touchStartThreshold: 6,
+  ghostClass: 'ghost', chosenClass: 'chosen', filter: '.tbtn', preventOnFilter: false,
+  onEnd() {
+    const ids = [...$('#grid').children].map(el => +el.dataset.id);
+    items = ids.map(id => items.find(x => x.id === id)).filter(Boolean);
+    renumber();
+  }
+});
+
+$('#rev').onclick = () => { items.reverse(); renderMk(); };
+$('#byName').onclick = () => { items.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })); renderMk(); toast('تم الترتيب حسب اسم الملف'); };
+let clrT;
+$('#clr').onclick = () => {
+  const b = $('#clr');
+  if (!b.classList.contains('warn')) {
+    b.classList.add('warn'); b.lastChild.textContent = 'اضغط مرة ثانية للتأكيد';
+    clrT = setTimeout(() => { b.classList.remove('warn'); b.lastChild.textContent = 'مسح الكل'; }, 3000);
+    return;
+  }
+  clearTimeout(clrT); b.classList.remove('warn'); b.lastChild.textContent = 'مسح الكل';
+  items = []; renderMk();
+};
+
+// الإعدادات
+function paintOpts() {
+  for (const b of $('#size').children) b.setAttribute('aria-pressed', b.dataset.v === opts.size);
+  $('#small').checked = opts.small;
+}
+$('#size').onclick = e => { const b = e.target.closest('button'); if (!b) return; opts.size = b.dataset.v; store.set('size', opts.size); paintOpts(); };
+$('#small').onchange = e => { opts.small = e.target.checked; store.set('small', opts.small); };
+paintOpts();
+
+const A4 = [595.28, 841.89];
+function placeImage(doc, img, w, h) {
+  let pw, ph, x = 0, y = 0, dw, dh;
+  if (opts.size === 'a4') {
+    [pw, ph] = w > h ? [A4[1], A4[0]] : A4;
+    const m = 14, s = Math.min((pw - 2 * m) / w, (ph - 2 * m) / h);
+    dw = w * s; dh = h * s; x = (pw - dw) / 2; y = (ph - dh) / 2;
+  } else {
+    const s = A4[1] / Math.max(w, h);
+    pw = dw = w * s; ph = dh = h * s;
+  }
+  doc.addPage([pw, ph]).drawImage(img, { x, y, width: dw, height: dh });
+}
+
+async function makePdf() {
+  if (!items.length) return;
+  const list = items.slice(), n = list.length, fails = [];
+  const name = cleanName($('#mkName').value) || ('ملف ' + today());
+  busy(true, 'جاري التحضير…', 0);
+  try {
+    const out = await PL.PDFDocument.create();
+    for (let i = 0; i < n; i++) {
+      const it = list[i];
+      busy(true, `جاري معالجة ${i + 1} من ${n}`, i / n);
+      try {
+        if (it.kind === 'img') {
+          const { im, u } = await loadImg(it.file);
+          const c = draw(im, opts.small ? 2000 : 4000, it.rot);
+          URL.revokeObjectURL(u);
+          const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', opts.small ? .8 : .93));
+          const jpg = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+          placeImage(out, jpg, c.width, c.height);
+          c.width = c.height = 1;
+        } else {
+          const src = await PL.PDFDocument.load(new Uint8Array(await it.file.arrayBuffer()), { ignoreEncryption: true });
+          const pages = await out.copyPages(src, src.getPageIndices());
+          pages.forEach(p => out.addPage(p));
+        }
+      } catch (e) { fails.push(i + 1); }
+      await tick();
+    }
+    if (!out.getPageCount()) throw new Error('empty');
+    busy(true, 'جاري حفظ الملف…', 1);
+    out.setTitle(name); out.setCreator('محوّل PDF'); out.setProducer('محوّل PDF');
+    const bytes = await out.save();
+    done(bytes, name, out.getPageCount(), fails, 'mk');
+  } catch (e) {
+    toast('تعذر إنشاء الملف. جرّب تفعيل «تصغير حجم الملف» أو تقليل عدد الصور.');
+  } finally { busy(false); }
+}
+$('#make').onclick = makePdf;
+
+/* ================= استخراج صفحات ================= */
+let ex = null, exQ = [], exRun = false;
+const io = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); exQ.push(+e.target.dataset.i); }
+  pump();
+}, { rootMargin: '400px' });
+
+async function pump() {
+  if (exRun) return; exRun = true;
+  const cur = ex;
+  while (exQ.length && cur === ex) {
+    const i = exQ.shift();
+    try {
+      const pg = await cur.doc.getPage(i + 1);
+      const c = await pageThumb(pg, 260);
+      pg.cleanup();
+      const el = $('#pages').children[i];
+      if (cur === ex && el) { const ph = el.querySelector('.ph'); ph.innerHTML = ''; ph.appendChild(c); }
+    } catch (e) {}
+  }
+  exRun = false;
+  if (exQ.length) pump();
+}
+
+async function openEx(file) {
+  setTab('ex');
+  busy(true, 'جاري فتح الملف…', .2);
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+    if (ex && ex.doc) ex.doc.destroy();
+    ex = { file, bytes, doc, n: doc.numPages, sel: new Set() };
+    $('#exName').value = ''; $('#range').value = '';
+    renderEx();
+  } catch (e) {
+    toast(e && e.name === 'PasswordException' ? 'هذا الملف محمي بكلمة سر' : 'تعذر فتح هذا الملف');
+  } finally { busy(false); }
+}
+function renderEx(full = true) {
+  $('#exEmpty').hidden = !!ex;
+  $('#exWork').hidden = !ex;
+  $('#exBar').hidden = !ex || tab !== 'ex';
+  if (!ex || !full) return;
+  $('#exFile').textContent = ex.file.name || 'ملف PDF';
+  $('#exInfo').textContent = '· ' + pagesTxt(ex.n);
+  io.disconnect(); exQ.length = 0;
+  $('#pages').innerHTML = Array.from({ length: ex.n }, (_, i) =>
+    `<button class="pg" data-i="${i}" aria-pressed="false" aria-label="صفحة ${i + 1}"><span class="ph"><i class="spin"></i></span><b class="num">${i + 1}</b><span class="chk">${ic('check')}</span></button>`).join('');
+  for (const el of $('#pages').children) io.observe(el);
+  paintSel();
+}
+function paintSel() {
+  if (!ex) return;
+  for (const el of $('#pages').children) el.setAttribute('aria-pressed', ex.sel.has(+el.dataset.i));
+  const k = ex.sel.size;
+  $('#exGo').disabled = !k;
+  $('#exGoT').textContent = k ? `استخراج المحدد (${k})` : 'حدّد الصفحات أولاً';
+  $('#exDel').disabled = !k || k === ex.n;
+}
+$('#pages').addEventListener('click', e => {
+  const el = e.target.closest('.pg'); if (!el || !ex) return;
+  const i = +el.dataset.i;
+  ex.sel.has(i) ? ex.sel.delete(i) : ex.sel.add(i);
+  paintSel();
+});
+$('#selAll').onclick = () => { if (!ex) return; for (let i = 0; i < ex.n; i++) ex.sel.add(i); paintSel(); };
+$('#selNone').onclick = () => { if (!ex) return; ex.sel.clear(); paintSel(); };
+
+function parseRange(s, n) {
+  s = s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+       .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+       .replace(/\s*(إلى|الى|حتى|to)\s*/gi, '-')
+       .replace(/[–—_]/g, '-').replace(/\s*-\s*/g, '-')
+       .replace(/[،؛;.]/g, ',');
+  const set = new Set();
+  for (const part of s.split(/[,\s]+/)) {
+    if (!part) continue;
+    const m = part.match(/^(\d+)(?:-(\d+))?$/);
+    if (!m) return null;
+    let a = +m[1], b = m[2] ? +m[2] : a;
+    if (a > b) [a, b] = [b, a];
+    for (let k = a; k <= b; k++) if (k >= 1 && k <= n) set.add(k - 1);
+  }
+  return set;
+}
+function applyRange() {
+  if (!ex) return;
+  const r = parseRange($('#range').value, ex.n);
+  if (!r) return toast('اكتب الأرقام هكذا: 1-3، 5');
+  if (!r.size) return toast(`عدد صفحات الملف: ${pagesTxt(ex.n)} فقط`);
+  ex.sel = r; paintSel(); $('#range').blur();
+  toast('تم تحديد ' + pagesTxt(r.size));
+}
+$('#rangeGo').onclick = applyRange;
+$('#range').addEventListener('keydown', e => { if (e.key === 'Enter') applyRange(); });
+
+async function exportEx(keep) {
+  if (!ex) return;
+  const idx = [...Array(ex.n).keys()].filter(i => keep ? ex.sel.has(i) : !ex.sel.has(i));
+  if (!idx.length) return;
+  const name = cleanName($('#exName').value) || (baseName(ex.file.name) + (keep ? ' صفحات مستخرجة' : ' بعد الحذف'));
+  busy(true, 'جاري إنشاء الملف…', .3);
+  try {
+    const src = await PL.PDFDocument.load(ex.bytes, { ignoreEncryption: true });
+    const out = await PL.PDFDocument.create();
+    (await out.copyPages(src, idx)).forEach(p => out.addPage(p));
+    busy(true, 'جاري حفظ الملف…', .85);
+    out.setTitle(name); out.setCreator('محوّل PDF'); out.setProducer('محوّل PDF');
+    done(await out.save(), name, idx.length, [], 'ex');
+  } catch (e) { toast('تعذر إنشاء الملف'); }
+  finally { busy(false); }
+}
+$('#exGo').onclick = () => exportEx(true);
+$('#exDel').onclick = () => exportEx(false);
+$('#exPick').onclick = $('#exChange').onclick = () => $('#inEx').click();
+$('#inEx').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openEx(f); };
+
+/* ================= النتيجة: مشاركة / حفظ ================= */
+let result = null;
+function done(bytes, name, pages, fails, from) {
+  const fname = name + '.pdf';
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  result = { blob, fname, from, file: new File([blob], fname, { type: 'application/pdf' }) };
+  $('#shInfo').innerHTML = `<bdi>${esc(fname)}</bdi> · ${pagesTxt(pages)} · ${size(blob.size)}`;
+  $('#shNote').hidden = !fails.length;
+  $('#shNote').textContent = fails.length ? `تم تخطي العنصر رقم ${fails.join('، ')} لأنه لم يُفتح.` : '';
+  let canShare = false;
+  try { canShare = !!(navigator.canShare && navigator.canShare({ files: [result.file] })); } catch (e) {}
+  $('#shShare').hidden = !canShare;
+  $('#toast').hidden = true;
+  $('#sheet').hidden = false;
+  (canShare ? $('#shShare') : $('#shDl')).focus();
+}
+$('#shShare').onclick = async () => {
+  if (!result) return;
+  try { await navigator.share({ files: [result.file], title: result.fname }); }
+  catch (e) { if (e && e.name !== 'AbortError') toast('تعذرت المشاركة، استخدم «حفظ في الهاتف»'); }
+};
+$('#shDl').onclick = () => {
+  if (!result) return;
+  const u = URL.createObjectURL(result.blob), a = document.createElement('a');
+  a.href = u; a.download = result.fname; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+  toast('تم الحفظ في مجلد التنزيلات (Download)');
+};
+$('#shClose').onclick = () => { $('#sheet').hidden = true; };
+$('#shNew').onclick = () => {
+  $('#sheet').hidden = true;
+  if (result && result.from === 'ex') { if (ex && ex.doc) ex.doc.destroy(); ex = null; io.disconnect(); renderEx(); }
+  else { items = []; $('#mkName').value = ''; renderMk(); }
+  window.scrollTo(0, 0);
+};
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#sheet').hidden = true; });
+
+/* ================= سحب وإفلات (للكمبيوتر) ================= */
+document.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); document.body.classList.add('drop'); } });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
+document.addEventListener('drop', e => {
+  if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault(); document.body.classList.remove('drop');
+  const fs = [...e.dataTransfer.files];
+  if (tab === 'ex') { const f = fs.find(isPdf); if (f) openEx(f); } else addFiles(fs);
+});
+
+/* ================= التثبيت + الملفات القادمة من المشاركة ================= */
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+$('#tipInst').hidden = !!standalone;
+let deferred = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#inst').hidden = false; });
+$('#inst').onclick = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; $('#inst').hidden = true; };
+addEventListener('appinstalled', () => { $('#inst').hidden = true; toast('تم تثبيت التطبيق. ستجده الآن في قائمة المشاركة.'); });
+
+async function takeShared() {
+  if (!('caches' in window)) return;
+  try {
+    const c = await caches.open('shared-inbox');
+    const keys = (await c.keys()).sort((a, b) => a.url.localeCompare(b.url));
+    if (!keys.length) return;
+    const files = [];
+    for (const k of keys) {
+      const r = await c.match(k); if (!r) continue;
+      const b = await r.blob();
+      const nm = decodeURIComponent(r.headers.get('x-name') || 'file');
+      files.push(new File([b], nm, { type: r.headers.get('content-type') || b.type }));
+    }
+    await caches.delete('shared-inbox');
+    if (files.length) { setTab('mk'); addFiles(files); }
+  } catch (e) {}
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+if (/[?&]shared=/.test(location.search)) history.replaceState(null, '', location.pathname);
+
+setTab(store.get('tab', 'mk') === 'ex' ? 'ex' : 'mk');
+takeShared();
+}
+</script>
+</body>
+</html>
