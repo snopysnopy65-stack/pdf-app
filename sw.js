@@ -1,6 +1,6 @@
 // محوّل PDF — يعمل بدون إنترنت + يستقبل الصور من قائمة المشاركة
 // عند تعديل أي ملف في التطبيق: غيّر رقم الإصدار هنا ليتحدّث عند الجميع
-const VERSION = 'pdf-app-v2';
+const VERSION = 'pdf-app-v3';
 const INBOX = 'shared-inbox';
 const FILES = [
   './',
