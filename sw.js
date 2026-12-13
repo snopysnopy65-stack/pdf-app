@@ -1,6 +1,6 @@
 // محوّل PDF — يعمل بدون إنترنت + يستقبل الصور من قائمة المشاركة
 // عند تعديل أي ملف في التطبيق: غيّر رقم الإصدار هنا ليتحدّث عند الجميع
-const VERSION = 'pdf-app-v1';
+const VERSION = 'pdf-app-v2';
 const INBOX = 'shared-inbox';
 const FILES = [
   './',
@@ -16,7 +16,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

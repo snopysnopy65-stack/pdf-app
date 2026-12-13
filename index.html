@@ -39,7 +39,11 @@ header{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 
 .hrow{display:flex;align-items:center;gap:10px;max-width:900px;margin:auto}
 .logo{width:34px;height:34px;border-radius:9px;background:#fff;display:grid;place-items:center;color:var(--red);font:700 11px/1 Plex,sans-serif}
 h1{font-size:21px;margin:0;flex:1;font-weight:700}
-#inst{min-height:38px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:var(--red);font-weight:700}
+#hist{display:flex;gap:6px}
+.hb{display:inline-flex;align-items:center;gap:5px;height:42px;padding:0 11px;border-radius:12px;border:0;background:#ffffff2e;color:#fff;font-weight:700;font-size:15px}
+.hb .ic{width:20px;height:20px}
+.hb:disabled{opacity:.38;cursor:default}
+.hb:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tabs{display:flex;max-width:900px;margin:8px auto 0}
 .tab{flex:1;border:0;background:none;color:#ffffffc0;font-weight:600;font-size:16px;padding:12px 4px 13px;border-bottom:3px solid transparent}
 .tab[aria-selected=true]{color:#fff;border-color:#fff}
@@ -49,7 +53,10 @@ main{max-width:900px;margin:auto;padding:16px 16px 210px}
   <div class="hrow">
     <span class="logo" aria-hidden="true">PDF</span>
     <h1>محوّل PDF</h1>
-    <button id="inst" hidden>تثبيت التطبيق</button>
+    <div id="hist">
+      <button class="hb" id="undo" title="تراجع (Ctrl+Z)" disabled><svg class="ic"><use href="#i-undo"/></svg><span>تراجع</span></button>
+      <button class="hb" id="redo" title="إعادة (Ctrl+Y)" disabled><svg class="ic"><use href="#i-redo"/></svg><span>إعادة</span></button>
+    </div>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="t-mk" aria-selected="true">صور ودمج إلى PDF</button>
@@ -78,6 +85,11 @@ main{max-width:900px;margin:auto;padding:16px 16px 210px}
 .ph{display:grid;place-items:center;aspect-ratio:3/4;border-radius:9px;background:var(--soft);overflow:hidden}
 .ph img,.ph canvas{max-width:100%;max-height:100%;display:block;box-shadow:0 1px 3px #0003}
 .num{position:absolute;top:2px;inset-inline-start:2px;min-width:28px;height:28px;padding:0 6px;border-radius:999px;background:var(--ink);color:var(--card);font:700 14px/28px Plex,sans-serif;text-align:center}
+button.nb{border:0;cursor:pointer;box-shadow:0 0 0 2px var(--card)}
+.numin{position:absolute;top:0;inset-inline-start:0;width:62px;height:38px;border:2.5px solid var(--sel);border-radius:11px;background:var(--card);color:var(--ink);font:700 18px/1 Plex,sans-serif;text-align:center;padding:0;z-index:3;box-shadow:0 4px 14px #0004}
+.numin:focus{outline:none}
+.tile.moved{animation:fl 1.4s ease-out}
+@keyframes fl{0%{box-shadow:0 0 0 5px var(--sel)}100%{box-shadow:0 0 0 0 transparent}}
 .tag{position:absolute;top:8px;inset-inline-end:8px;background:var(--red);color:#fff;font:700 11px/1 Plex,sans-serif;padding:4px 6px;border-radius:6px}
 .tacts{display:flex;gap:6px;margin-top:6px}
 .tbtn{flex:1;height:38px;border-radius:9px;border:0;background:var(--soft);display:grid;place-items:center}
@@ -116,7 +128,8 @@ main{max-width:900px;margin:auto;padding:16px 16px 210px}
   </div>
   <div id="tipShare" class="tip">
     <svg class="ic" viewBox="0 0 24 24"><use href="#i-share"/></svg>
-    <div>من الاستوديو: حدّد الصور ← <b>مشاركة</b> ← <b>محوّل PDF</b>. تظهر هنا مباشرةً بنفس ترتيبها.<span id="tipInst"> يجب تثبيت التطبيق أولاً ليظهر في قائمة المشاركة.</span></div>
+    <div>من الاستوديو: حدّد الصور ← <b>مشاركة</b> ← <b>محوّل PDF</b>. تظهر هنا مباشرةً بنفس ترتيبها.<span id="tipInst"> يجب تثبيت التطبيق أولاً ليظهر في قائمة المشاركة.</span>
+      <button class="btn red" id="inst" hidden style="margin-top:10px;width:100%">تثبيت التطبيق</button></div>
   </div>
 
   <div id="mkWork" hidden>
@@ -130,7 +143,7 @@ main{max-width:900px;margin:auto;padding:16px 16px 210px}
       <button class="chip" id="byName"><svg class="ic"><use href="#i-az"/></svg>حسب الاسم</button>
       <button class="chip" id="clr"><svg class="ic"><use href="#i-trash"/></svg>مسح الكل</button>
     </div>
-    <p class="hint">لتغيير الترتيب: اضغط مطولاً على أي صورة ثم اسحبها إلى مكانها.</p>
+    <p class="hint">لتغيير الترتيب: اضغط مطولاً على الصورة واسحبها، أو اضغط على رقمها واكتب الرقم الجديد.</p>
     <div class="grid" id="grid"></div>
 
     <div class="set">
@@ -202,7 +215,7 @@ main{max-width:900px;margin:auto;padding:16px 16px 210px}
 .scard p{margin:0;color:var(--mute);overflow-wrap:anywhere}
 .scard .note{color:var(--red);font-size:14px}
 .lnk{background:none;border:0;color:var(--mute);min-height:44px;font-weight:600}
-#toast{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--card);padding:12px 16px;border-radius:12px;text-align:center;z-index:30;font-weight:600;box-shadow:0 6px 20px #0004}
+#toast{pointer-events:none;position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--card);padding:12px 16px;border-radius:12px;text-align:center;z-index:30;font-weight:600;box-shadow:0 6px 20px #0004}
 .drop{outline:4px dashed var(--red);outline-offset:-10px}
 </style>
 
@@ -245,6 +258,8 @@ main{max-width:900px;margin:auto;padding:16px 16px 210px}
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></symbol>
   <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-az" viewBox="0 0 24 24"><path d="M4 6h10M4 12h7M4 18h4M18 5v14M15 16l3 3 3-3"/></symbol>
 </svg>
 
@@ -273,6 +288,7 @@ const baseName = s => cleanName((s || '').replace(/\.[^.]+$/, ''));
 const tick = () => new Promise(r => setTimeout(r, 0));
 // عدّ عربي صحيح: 1 صفحة واحدة، 2 صفحتان، 3-10 صفحات، 11+ صفحة
 const cnt = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : (n % 100 >= 3 && n % 100 <= 10) ? n + ' ' + few : n + ' ' + many;
+const toLatin = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const pagesTxt = n => cnt(n, 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة');
 let tt;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); }
@@ -317,6 +333,7 @@ function setTab(t) {
   $('#t-ex').setAttribute('aria-selected', t === 'ex');
   $('#p-mk').hidden = t !== 'mk';
   $('#p-ex').hidden = t !== 'ex';
+  $('#hist').hidden = t !== 'mk';
   renderMk(false); renderEx(false);
   store.set('tab', t);
 }
@@ -330,7 +347,7 @@ const opts = { size: store.get('size', 'a4'), small: store.get('small', true) };
 function tileHTML(it, i) {
   return `<div class="tile${it.err ? ' err' : ''}" data-id="${it.id}">
     <div class="ph">${it.thumb ? `<img src="${it.thumb}" alt="">` : (it.err ? '' : '<i class="spin"></i>')}</div>
-    <b class="num">${i + 1}</b>
+    <button class="num nb" aria-label="الرقم ${i + 1}، اضغط لتغييره">${i + 1}</button>
     ${it.kind === 'pdf' ? `<span class="tag">PDF${it.pages ? ' · ' + it.pages + ' ص' : ''}</span>` : ''}
     <div class="tacts">
       ${it.kind === 'img'
@@ -352,7 +369,7 @@ function renderMk(full = true) {
   $('#mkName').placeholder = 'ملف \u2066' + today() + '\u2069';
 }
 function renumber() {
-  [...$('#grid').children].forEach((el, i) => { const n = el.querySelector('.num'); if (n) n.textContent = i + 1; });
+  [...$('#grid').children].forEach((el, i) => { const n = el.querySelector('.nb'); if (n) { n.textContent = i + 1; n.setAttribute('aria-label', `الرقم ${i + 1}، اضغط لتغييره`); } });
 }
 function updateTile(it) {
   const el = $('#grid').querySelector(`[data-id="${it.id}"]`);
@@ -390,14 +407,37 @@ async function thumbAll() {
   thumbing = false;
 }
 
+/* ---------- تراجع / إعادة ---------- */
+const undoS = [], redoS = [];
+const snap = () => items.map(it => [it, it.rot]);
+function restore(sn) {
+  items = sn.map(([it, rot]) => { if (it.rot !== rot) { it.rot = rot; if (it.base) it.thumb = rotThumb(it); } return it; });
+  renderMk(); thumbAll();
+}
+function paintHist() { $('#undo').disabled = !undoS.length; $('#redo').disabled = !redoS.length; }
+function pushUndo(sn) { undoS.push(sn); if (undoS.length > 300) undoS.shift(); redoS.length = 0; paintHist(); }
+const remember = () => pushUndo(snap());
+function undo() { if (!undoS.length) return; redoS.push(snap()); restore(undoS.pop()); paintHist(); toast('تم التراجع'); }
+function redo() { if (!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); paintHist(); toast('تمت الإعادة'); }
+$('#undo').onclick = undo;
+$('#redo').onclick = redo;
+document.addEventListener('keydown', e => {
+  if (tab !== 'mk' || !(e.ctrlKey || e.metaKey) || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+});
+
 function addFiles(list) {
   let bad = 0, n = 0;
+  const before = snap();
   for (const f of list) {
     if (isPdf(f)) items.push({ id: ++seq, kind: 'pdf', file: f, name: f.name || 'file.pdf', rot: 0 });
     else if (isImg(f)) items.push({ id: ++seq, kind: 'img', file: f, name: f.name || 'image', rot: 0 });
     else { bad++; continue; }
     n++;
   }
+  if (n) pushUndo(before);
   renderMk();
   if (bad) toast(`تم تجاهل ما ليس صورة ولا PDF (العدد: ${bad})`);
   else if (n) toast('تمت إضافة ' + cnt(n, 'ملف واحد', 'ملفين', 'ملفات', 'ملفاً'));
@@ -412,32 +452,71 @@ $('#inImg').onchange = e => { addFiles([...e.target.files]); e.target.value = ''
 $('#inPdf').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
 
 $('#grid').addEventListener('click', e => {
+  const nb = e.target.closest('.nb'); if (nb) { editNum(nb); return; }
   const b = e.target.closest('.tbtn'); if (!b) return;
   const el = b.closest('.tile'), id = +el.dataset.id, it = items.find(x => x.id === id);
   if (!it) return;
   if (b.dataset.a === 'del') {
+    remember();
     items = items.filter(x => x !== it); el.remove(); renumber();
     if (!items.length) renderMk(); else renderMk(false);
   } else if (b.dataset.a === 'rot') {
     if (!it.base) return;
+    remember();
     it.rot = (it.rot + 90) % 360; it.thumb = rotThumb(it); updateTile(it);
   } else if (b.dataset.a === 'cut') {
     openEx(it.file);
   }
 });
 
+// الضغط على الرقم: اكتب رقماً جديداً فتنتقل الصورة إليه، والتي كانت هناك تأخذ مكانها
+function editNum(btn) {
+  const tile = btn.closest('.tile'), from = [...$('#grid').children].indexOf(tile);
+  if (from < 0) return;
+  const inp = document.createElement('input');
+  inp.className = 'numin'; inp.type = 'text'; inp.inputMode = 'numeric'; inp.enterKeyHint = 'done';
+  inp.autocomplete = 'off'; inp.value = from + 1; inp.setAttribute('aria-label', 'الرقم الجديد');
+  btn.replaceWith(inp); inp.focus(); inp.select();
+  let fin = false;
+  const finish = ok => {
+    if (fin) return; fin = true;
+    const raw = toLatin(inp.value).trim(), to = parseInt(raw, 10) - 1;
+    if (!ok || !raw || isNaN(to) || to === from) { inp.replaceWith(btn); return; }
+    if (to < 0 || to >= items.length) { inp.replaceWith(btn); toast(`اكتب رقماً من 1 إلى ${items.length}`); return; }
+    remember();
+    [items[from], items[to]] = [items[to], items[from]];
+    renderMk();
+    for (const id of [items[from].id, items[to].id]) {
+      const el = $('#grid').querySelector(`[data-id="${id}"]`);
+      if (el) { el.classList.remove('moved'); void el.offsetWidth; el.classList.add('moved'); }
+    }
+    const tgt = $('#grid').querySelector(`[data-id="${items[to].id}"]`);
+    if (tgt) tgt.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    toast(`انتقلت إلى رقم ${to + 1}، والتي كانت هناك انتقلت إلى رقم ${from + 1}`);
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('blur', () => finish(true));
+}
+
+let dragSnap = null;
 new Sortable($('#grid'), {
   animation: 160, delay: 220, delayOnTouchOnly: true, touchStartThreshold: 6,
-  ghostClass: 'ghost', chosenClass: 'chosen', filter: '.tbtn', preventOnFilter: false,
-  onEnd() {
+  ghostClass: 'ghost', chosenClass: 'chosen', filter: '.tbtn, .nb, .numin', preventOnFilter: false,
+  onStart() { dragSnap = snap(); },
+  onEnd(ev) {
+    if (ev.oldIndex !== ev.newIndex && dragSnap) pushUndo(dragSnap);
+    dragSnap = null;
     const ids = [...$('#grid').children].map(el => +el.dataset.id);
     items = ids.map(id => items.find(x => x.id === id)).filter(Boolean);
     renumber();
   }
 });
 
-$('#rev').onclick = () => { items.reverse(); renderMk(); };
-$('#byName').onclick = () => { items.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })); renderMk(); toast('تم الترتيب حسب اسم الملف'); };
+$('#rev').onclick = () => { if (items.length < 2) return; remember(); items.reverse(); renderMk(); };
+$('#byName').onclick = () => { remember(); items.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })); renderMk(); toast('تم الترتيب حسب اسم الملف'); };
 let clrT;
 $('#clr').onclick = () => {
   const b = $('#clr');
@@ -447,7 +526,7 @@ $('#clr').onclick = () => {
     return;
   }
   clearTimeout(clrT); b.classList.remove('warn'); b.lastChild.textContent = 'مسح الكل';
-  items = []; renderMk();
+  remember(); items = []; renderMk(); toast('تم المسح. تستطيع الرجوع بزر «تراجع»');
 };
 
 // الإعدادات
@@ -580,8 +659,7 @@ $('#selAll').onclick = () => { if (!ex) return; for (let i = 0; i < ex.n; i++) e
 $('#selNone').onclick = () => { if (!ex) return; ex.sel.clear(); paintSel(); };
 
 function parseRange(s, n) {
-  s = s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-       .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+  s = toLatin(s)
        .replace(/\s*(إلى|الى|حتى|to)\s*/gi, '-')
        .replace(/[–—_]/g, '-').replace(/\s*-\s*/g, '-')
        .replace(/[،؛;.]/g, ',');
@@ -660,7 +738,7 @@ $('#shClose').onclick = () => { $('#sheet').hidden = true; };
 $('#shNew').onclick = () => {
   $('#sheet').hidden = true;
   if (result && result.from === 'ex') { if (ex && ex.doc) ex.doc.destroy(); ex = null; io.disconnect(); renderEx(); }
-  else { items = []; $('#mkName').value = ''; renderMk(); }
+  else { if (items.length) remember(); items = []; $('#mkName').value = ''; renderMk(); }
   window.scrollTo(0, 0);
 };
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
@@ -703,7 +781,13 @@ async function takeShared() {
 }
 
 if ('serviceWorker' in navigator) {
+  const hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadSW) return;
+    if (!items.length && !ex) location.reload();
+    else toast('وصل تحديث جديد للتطبيق، سيظهر عند فتحه مرة أخرى');
+  });
 }
 if (/[?&]shared=/.test(location.search)) history.replaceState(null, '', location.pathname);
 
